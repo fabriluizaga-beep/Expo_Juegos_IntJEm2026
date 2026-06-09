@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Votación de Juegos - Expo Instituto</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-color: #38bdf8;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --success: #22c55e;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .dashboard {
+            max-width: 1200px;
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 24px;
+        }
+
+        @media (min-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr 1fr;
+            }
+            .full-width {
+                grid-column: span 2;
+            }
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        h1, h2 {
+            margin-top: 0;
+            color: var(--text-main);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 8px;
+            background: linear-gradient(to right, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            text-align: center;
+            color: var(--text-muted);
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-top: 16px;
+            margin-bottom: 8px;
+            color: var(--text-muted);
+        }
+
+        select, textarea, input, button {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background-color: rgba(0, 0, 0, 0.2);
+            color: var(--text-main);
+            font-size: 16px;
+            box-sizing: border-box;
+            transition: all 0.3s ease;
+        }
+
+        select:focus, textarea:focus, input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+        }
+
+        button {
+            background: linear-gradient(135deg, #0284c7, #4f46e5);
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 24px;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.4);
+        }
+
+        button:disabled {
+            background: #475569;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        .reviews-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 16px;
+            padding-right: 8px;
+        }
+
+        .reviews-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .reviews-list::-webkit-scrollbar-thumb {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .review-item {
+            background-color: rgba(0, 0, 0, 0.15);
+            padding: 16px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+            border-left: 4px solid var(--accent-color);
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .review-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+
+        .game-name {
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+
+        .stars {
+            color: #fbbf24;
+        }
+
+        .comment {
+            font-size: 15px;
+            line-height: 1.4;
+            color: #e2e8f0;
+        }
+
+        .alert {
+            display: none;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            margin-top: 16px;
+        }
+        
+        .alert-success {
+            display: block;
+            background-color: rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+            border: 1px solid rgba(34, 197, 94, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+<div class="dashboard">
+    
+    <div class="full-width">
+        <h1>🚀 Expo Juegos 2026</h1>
+        <p class="subtitle">¡Vota tus proyectos favoritos con tu correo institucional y mira los resultados!</p>
+    </div>
+
+    <div id="seccion-auth" class="card full-width" style="text-align: center;">
+        <h2>🔐 Acceso Institucional Obligatorio</h2>
+        <p style="color: var(--text-muted);">Ingresa tu correo con dominio <strong>@intjem.edu.bo</strong> para poder votar.</p>
+        <div style="max-width: 400px; margin: 0 auto;">
+            <input type="email" id="auth-correo" placeholder="usuario@intjem.edu.bo" required style="margin-bottom: 12px;">
+            <button id="btn-login" style="margin-top: 12px;">Enviar enlace de acceso</button>
+        </div>
+    </div>
+
+    <div class="card" id="card-formulario" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2>🎮 Tu Veredicto</h2>
+            <button id="btn-logout" style="width: auto; margin: 0; padding: 6px 12px; background: #ef4444; font-size: 13px;">Salir</button>
+        </div>
+        <p id="usuario-activo" style="color: var(--success); font-size: 14px; font-weight: bold; margin-bottom: 15px;"></p>
+        
+        <form id="form-voto">
+            <label for="juego">¿Qué juego has probado?</label>
+            <select id="juego" required>
+                <option value="" disabled selected>-- Elige un videojuego --</option>
+                <option value="Juego Alfa">Juego Alfa</option>
+                <option value="Juego Beta">Juego Beta</option>
+                <option value="Juego Gamma">Juego Gamma</option>
+                <option value="Juego Delta">Juego Delta</option>
+            </select>
+
+            <label for="voto">Tu puntuación:</label>
+            <select id="voto" required>
+                <option value="5">⭐⭐⭐⭐⭐ (Excelente)</option>
+                <option value="4">⭐⭐⭐⭐ (Muy Bueno)</option>
+                <option value="3">⭐⭐⭐ (Bueno)</option>
+                <option value="2">⭐⭐ (Regular)</option>
+                <option value="1">⭐ (Malo)</option>
+            </select>
+
+            <label for="comentario">Reseña o feedback:</label>
+            <textarea id="comentario" rows="4" placeholder="¿Qué fue lo que más te gustó?..." required></textarea>
+
+            <button type="submit" id="btn-enviar">Enviar Calificación</button>
+        </form>
+        <div id="alert-box" class="alert"></div>
+    </div>
+
+    <div class="card">
+        <h2>📊 Votos Totales (Tiempo Real)</h2>
+        <div class="chart-container">
+            <canvas id="chart-votos"></canvas>
+        </div>
+    </div>
+
+    <div class="card full-width">
+        <h2>💬 Muro de Reseñas de los Asistentes</h2>
+        <div class="reviews-list" id="contenedor-resenas">
+            <p style="color: var(--text-muted); text-align: center;">Cargando comentarios en vivo...</p>
+        </div>
+    </div>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
